@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "apify-ats-hiring-diff": {
+      "url": "https://mcp.apify.com/?tools=clearbrookops/greenhouse-lever-ashby-jobs-scraper-tech-stack-diff"
+    }
+  }
+}

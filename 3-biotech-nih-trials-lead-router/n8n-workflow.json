@@ -1,0 +1,130 @@
+{
+  "name": "Clearbrook Biotech NIH Grants & Trials Lead Router",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "bio-schedule-1",
+      "name": "Weekly Monday Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/clearbrookops~nih-clinicaltrials-biotech-funding-monitor/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.APIFY_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"sources\": [\"nih_grants\", \"clinical_trials\"],\n  \"searchQuery\": \"oncology\",\n  \"minGrantAmountUsd\": 350000,\n  \"nihFiscalYears\": [2025, 2026],\n  \"sbirSttrOnly\": true,\n  \"industrySponsorsOnly\": true,\n  \"trialStatuses\": [\"RECRUITING\", \"NOT_YET_RECRUITING\"],\n  \"maxResultsPerSource\": 20,\n  \"onlyNewSignals\": true,\n  \"stateStoreName\": \"biotech-signals-state\"\n}",
+        "options": {}
+      },
+      "id": "bio-fetch-2",
+      "name": "Fetch Biotech Signals (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "bio-cond-1",
+              "leftValue": "={{ $json.buyingIntentScore }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "bio-filter-3",
+      "name": "Filter High-Intent Leads (70+)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json);\nif (!items.length) return [];\nconst lines = items.slice(0, 10).map(r => {\n  const metric = r.signalType === 'NIH_GRANT'\n    ? `$${Number(r.fundingAmountUsd || 0).toLocaleString('en-US')} (${r.activityCode || 'NIH'})`\n    : `${(r.phases || []).join('/') || 'Trial'} (${r.enrollmentCount || '?'} pts)`;\n  const contact = r.contactEmail ? `${r.contactName || 'Contact'} <${r.contactEmail}>` : (r.contactName || 'See source');\n  return `• *[${r.buyingIntentScore}pt · ${r.signalType}]* ${r.organization} — ${metric}\\n  _${r.projectTitle}_\\n  Contact: ${contact} · <${r.sourceUrl}|Official Record>`;\n});\nreturn [{ json: { text: `*Weekly High-Intent Biotech Signals (${items.length} leads)*\\n\\n${lines.join('\\n\\n')}` } }];"
+      },
+      "id": "bio-format-4",
+      "name": "Format Biotech Lead Card",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.text }) }}",
+        "options": {}
+      },
+      "id": "bio-slack-5",
+      "name": "Send Slack / CRM Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, 240]
+    }
+  ],
+  "connections": {
+    "Weekly Monday Trigger": {
+      "main": [
+        [{ "node": "Fetch Biotech Signals (Apify)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fetch Biotech Signals (Apify)": {
+      "main": [
+        [{ "node": "Filter High-Intent Leads (70+)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Filter High-Intent Leads (70+)": {
+      "main": [
+        [{ "node": "Format Biotech Lead Card", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Format Biotech Lead Card": {
+      "main": [
+        [{ "node": "Send Slack / CRM Alert", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

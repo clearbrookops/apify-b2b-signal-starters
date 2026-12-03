@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "apify-saas-pricing-monitor": {
+      "url": "https://mcp.apify.com/?tools=clearbrookops/saas-pricing-plan-change-monitor"
+    }
+  }
+}
