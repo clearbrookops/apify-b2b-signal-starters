@@ -69,9 +69,21 @@ def validate_n8n_workflow(kit_dir: Path, expected_slug_tilde: str) -> list[str]:
         node_names.add(name)
         if not ntype.startswith("n8n-nodes-base."):
             errors.append(f"{wf_path.name}: non-core node type {ntype!r} in {name!r}")
-        url = (node.get("parameters") or {}).get("url", "")
+        params = node.get("parameters") or {}
+        url = params.get("url", "")
         if f"https://api.apify.com/v2/acts/{expected_slug_tilde}/run-sync-get-dataset-items" == url:
             found_actor_url = True
+        json_body = params.get("jsonBody", "")
+        if isinstance(json_body, str) and json_body.lstrip().startswith("{"):
+            try:
+                body_obj = json.loads(json_body)
+            except json.JSONDecodeError as exc:
+                errors.append(f"{wf_path.name}: invalid jsonBody in {name!r}: {exc}")
+            else:
+                if "targets" in body_obj:
+                    targets = body_obj["targets"]
+                    if not isinstance(targets, list) or not all(isinstance(t, str) for t in targets):
+                        errors.append(f"{wf_path.name}: jsonBody targets in {name!r} must be list[str]")
 
     if not found_actor_url:
         errors.append(f"{wf_path.name}: missing exact Apify run-sync URL for {expected_slug_tilde}")
@@ -120,6 +132,13 @@ def validate_actor_configs(actor_name: str) -> list[str]:
         errors.append(f"{actor_name}/input_schema.json: missing sectionCaption UI grouping")
     if input_json.get("required"):
         errors.append(f"{actor_name}/input_schema.json: required should be [] for zero-friction default runs")
+    if actor_name in ("apify-ats", "apify-pricing-diff"):
+        targets_prop = props.get("targets") or {}
+        if targets_prop.get("editor") != "stringList":
+            errors.append(f"{actor_name}/input_schema.json: targets.editor must be 'stringList'")
+        defaults = targets_prop.get("default") or []
+        if not defaults or not all(isinstance(x, str) for x in defaults):
+            errors.append(f"{actor_name}/input_schema.json: targets.default must be non-empty list[str]")
     return errors
 
 

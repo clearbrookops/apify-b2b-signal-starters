@@ -38,7 +38,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"targets\": [\n    { \"ats\": \"greenhouse\", \"slug\": \"discord\", \"name\": \"Discord\" },\n    { \"ats\": \"ashby\", \"slug\": \"linear\", \"name\": \"Linear\" },\n    { \"ats\": \"lever\", \"slug\": \"turvo\", \"name\": \"Turvo\" }\n  ],\n  \"stackFilter\": [\"Python\", \"TypeScript\", \"LLM/GenAI\"],\n  \"excludeEvergreen\": true,\n  \"excludeNoAgency\": true,\n  \"onlyChanges\": true,\n  \"includeRemoved\": false\n}",
+        "jsonBody": "{\n  \"targets\": [\n    \"greenhouse:discord\",\n    \"ashby:linear\",\n    \"lever:turvo\"\n  ],\n  \"stackFilter\": [\"Python\", \"TypeScript\", \"LLM/GenAI\"],\n  \"excludeEvergreen\": true,\n  \"excludeNoAgency\": true,\n  \"onlyChanges\": true,\n  \"includeRemoved\": false\n}",
         "options": {}
       },
       "id": "ats-fetch-2",

@@ -38,7 +38,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"targets\": [\n    { \"name\": \"Linear\", \"url\": \"https://linear.app/pricing\" },\n    { \"name\": \"Supabase\", \"url\": \"https://supabase.com/pricing\" },\n    { \"name\": \"Basecamp\", \"url\": \"https://basecamp.com/pricing\" }\n  ],\n  \"onlyChanges\": true,\n  \"includeCopyChanges\": false,\n  \"stateStoreName\": \"pricing-diff-state\"\n}",
+        "jsonBody": "{\n  \"targets\": [\n    \"https://linear.app/pricing\",\n    \"https://supabase.com/pricing\",\n    \"https://basecamp.com/pricing\"\n  ],\n  \"onlyChanges\": true,\n  \"includeCopyChanges\": false,\n  \"stateStoreName\": \"pricing-diff-state\"\n}",
         "options": {}
       },
       "id": "price-fetch-2",
